@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ذكاء">
+<meta name="theme-color" content="#0b141a">
+<meta name="author" content="أحمد قعرة">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>ذكاء</title>
+<style>
+  :root {
+    --bg: #0b141a; --header: #202c33; --panel: #1f2c34; --input: #2a3942;
+    --me: #005c4b; --bot: #202c33; --text: #e9edef; --muted: #8696a0;
+    --accent: #00a884; --danger: #ea0038;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #chat {
+    flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 8px;
+    background-color: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Ccircle cx='18' cy='22' r='3' fill='%23ffffff' fill-opacity='.04'/%3E%3Cpath d='M92 30 l6 -12 l6 12 z' fill='%23ffffff' fill-opacity='.05'/%3E%3Ccircle cx='110' cy='98' r='2.5' fill='%23ffffff' fill-opacity='.05'/%3E%3Crect x='30' y='90' width='8' height='8' rx='2' fill='%23ffffff' fill-opacity='.04'/%3E%3Cpath d='M60 60 q5 -8 10 0 t10 0' stroke='%23ffffff' stroke-opacity='.05' fill='none' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  header { background: var(--header); padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #6c5ce7, #00a884);
+    display: flex; align-items: center; justify-content: center; font-size: 22px; flex: 0 0 auto;
+  }
+  .title { flex: 1; }
+  .title b { font-size: 17px; display: block; }
+  .title small { font-size: 12px; color: var(--muted); }
+  .icon-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 6px; color: var(--text); }
+  .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .panel { background: var(--panel); padding: 10px 12px; display: flex; gap: 8px; align-items: center; }
+  select { flex: 1; padding: 10px; border-radius: 10px; border: none; background: var(--input); color: var(--text); font-family: inherit; font-size: 14px; }
+  .load {
+    background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 10px 14px;
+    font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .load:disabled { background: #555; }
+  .progress { height: 4px; background: var(--input); display: none; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #status { font-size: 12px; color: var(--muted); padding: 6px 14px; background: var(--panel); line-height: 1.5; }
+  #status:empty { display: none; }
+
+  .empty { text-align: center; color: var(--muted); margin: auto; font-size: 14px; line-height: 1.9; background: var(--panel); padding: 12px 16px; border-radius: 10px; }
+  .msg {
+    max-width: 82%; padding: 8px 12px; border-radius: 10px; line-height: 1.7; font-size: 15px;
+    white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 1px rgba(0,0,0,.25);
+  }
+  .msg.user { align-self: flex-start; background: var(--me); border-top-right-radius: 0; }
+  .msg.bot { align-self: flex-end; background: var(--bot); border-top-left-radius: 0; }
+
+  form { display: flex; gap: 8px; padding: 8px 10px; background: var(--header); align-items: center; }
+  #input {
+    flex: 1; padding: 11px 14px; background: var(--input); color: var(--text); border: none;
+    border-radius: 22px; font-family: inherit; font-size: 15px; outline: none;
+  }
+  .round {
+    width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+    font-size: 20px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    background: var(--accent); color: #fff;
+  }
+  .round:disabled { background: #555; cursor: not-allowed; }
+  #mic, #attach { background: var(--input); }
+  .preview { display: none; align-items: center; gap: 8px; padding: 8px 10px; background: var(--panel); }
+  .preview img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
+  .preview span { flex: 1; font-size: 13px; color: var(--muted); }
+  .msg img { max-width: 100%; border-radius: 8px; display: block; margin-bottom: 6px; }
+  .msg a { color: #53bdeb; font-size: 13px; display: block; margin-top: 6px; }
+  #mic.rec { background: var(--danger); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .6; } }
+
+  #call {
+    position: fixed; inset: 0; background: linear-gradient(180deg, #111b21, #0b141a);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; z-index: 50; padding: 30px;
+  }
+  #call.show { display: flex; }
+  .orb {
+    width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, #6c5ce7, #00a884);
+    display: flex; align-items: center; justify-content: center; font-size: 60px;
+  }
+  .orb.listen { animation: pulseSoft 1.6s infinite; }
+  .orb.talk { animation: pulse 0.8s infinite; }
+  .orb.think { opacity: .7; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0,168,132,.6); } 100% { box-shadow: 0 0 0 40px rgba(0,168,132,0); } }
+  @keyframes pulseSoft { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  #callState { font-size: 16px; color: var(--muted); min-height: 24px; text-align: center; }
+  .end {
+    width: 70px; height: 70px; border-radius: 50%; border: none; background: var(--danger);
+    color: #fff; font-size: 28px; cursor: pointer; margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="avatar">🧠</div>
+  <div class="title">
+    <b>ذكاء</b>
+    <small id="subtitle">يعمل على جهازك بدون إنترنت · المطور: أحمد قعرة</small>
+  </div>
+  <button class="icon-btn" id="callBtn" title="مكالمة صوتية" disabled>📞</button>
+</header>
+
+<div class="panel" id="panel">
+  <select id="model">
+    <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B - الأكثر استقراراً (~400 ميجا)</option>
+    <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B - أذكى (~1 جيجا، قد يتعطل على بعض الأجهزة)</option>
+  </select>
+  <button class="load" id="loadBtn">تحميل</button>
+</div>
+<div class="empty" style="margin:10px 12px 0;font-size:12px">تطوير: أحمد قعرة</div>
+<div class="progress" id="progressBar"><div id="progressFill"></div></div>
+<div id="status"></div>
+
+<div id="chat">
+  <div class="empty" id="emptyMsg">
+    اختر النموذج واضغط <b>تحميل</b>.<br>
+    أول تحميل يحتاج إنترنت، وبعده يعمل بدونه.
+  </div>
+</div>
+
+<div class="preview" id="preview">
+  <img id="previewImg" alt="">
+  <span id="previewText"></span>
+  <button class="load" id="enhanceBtn">تحسين الجودة</button>
+  <button class="load" id="cancelImg" style="background:#555">إلغاء</button>
+</div>
+
+<form id="form">
+  <button type="button" class="round" id="attach" title="أرفق صورة" disabled>📎</button>
+  <button type="button" class="round" id="mic" title="تحدث بصوتك" disabled>🎤</button>
+  <input type="text" id="input" placeholder="اكتب رسالة" disabled autocomplete="off">
+  <button type="submit" class="round" id="send" disabled>➤</button>
+</form>
+<input type="file" id="file" accept="image/*" hidden>
+
+<div id="call">
+  <div class="orb" id="orb">🧠</div>
+  <div id="callState"></div>
+  <button class="end" id="endCall" title="إنهاء المكالمة">📵</button>
+</div>
+
+<script type="module">
+  import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+  const $ = (id) => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SPEECH_OK = !!SR && "speechSynthesis" in window;
+
+  const SYSTEM = "أنت مساعد ودود تتكلم بالعربية الفصحى المبسطة، وتستطيع أن تستخدم كلمات من اللهجة اليمنية. أجب بجملة أو جملتين صحيحتين ومفهومة، دون تكرار ودون اختراع معلومات. إذا لم تكن متأكداً فقل ذلك.";
+  const history = [{ role: "system", content: SYSTEM }];
+
+  let engine = null;
+  let busy = false;
+  let callActive = false;
+  let recog = null;
+  let recording = false;
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  if (!navigator.gpu) {
+    setStatus("متصفحك لا يدعم تشغيل الذكاء على الجهاز. جرّب تحديث iOS.");
+    $("loadBtn").disabled = true;
+  }
+  if (!SPEECH_OK) $("mic").title = "الصوت غير مدعوم في هذا المتصفح";
+
+  function setStatus(t) { $("status").textContent = t || ""; }
+  function scroll() { $("chat").scrollTop = $("chat").scrollHeight; }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function addMsg(role, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + (role === "user" ? "user" : "bot");
+    div.textContent = text;
+    $("chat").appendChild(div);
+    scroll();
+    return div;
+  }
+
+  function enableChat(on) {
+    $("input").disabled = !on;
+    $("send").disabled = !on;
+    $("mic").disabled = !on || !SPEECH_OK;
+    $("callBtn").disabled = !on;
+    $("attach").disabled = !on;
+  }
+
+  // ===== تحميل النموذج =====
+  $("loadBtn").addEventListener("click", async () => {
+    const btn = $("loadBtn");
+    btn.disabled = true;
+    $("progressBar").style.display = "block";
+    setStatus("جاري التحميل...");
+    try {
+      engine = await webllm.CreateMLCEngine($("model").value, {
+        initProgressCallback: (r) => {
+          const pct = Math.round((r.progress || 0) * 100);
+          $("progressFill").style.width = pct + "%";
+          setStatus(r.text || ("جاري التحميل " + pct + "%"));
+        }
+      });
+      setStatus("✅ النموذج جاهز ويعمل بدون إنترنت");
+      $("progressBar").style.display = "none";
+      $("subtitle").textContent = "يعمل على جهازك";
+      $("emptyMsg").style.display = "none";
+      $("panel").style.display = "none";
+      enableChat(true);
+    } catch (e) {
+      setStatus("فشل التحميل: " + (e.message || e) + ". تأكد من الإنترنت وحاول مجدداً.");
+      $("progressBar").style.display = "none";
+      btn.disabled = false;
+    }
+  });
+
+  // ===== الاستماع =====
+  function listenOnce() {
+    return new Promise((resolve) => {
+      if (!SPEECH_OK) return resolve("");
+      const r = new SR();
+      recog = r;
+      r.lang = "ar-SA";
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+      let got = "";
+      r.onresult = (e) => { got = e.results[0][0].transcript; };
+      r.onerror = () => {};
+      r.onend = () => { recog = null; resolve(got.trim()); };
+      try { r.start(); } catch (e) { recog = null; resolve(""); }
+    });
+  }
+
+  // ===== النطق =====
+  function speak(text) {
+    return new Promise((resolve) => {
+      if (!("speechSynthesis" in window)) return resolve();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ar-SA";
+      const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("ar"));
+      if (voice) u.voice = voice;
+      u.rate = 0.95;
+      u.onend = resolve;
+      u.onerror = resolve;
+      speechSynthesis.speak(u);
+    });
+  }
+
+  // ===== الرد مع البث التدريجي =====
+  async function ask(text) {
+    history.push({ role: "user", content: text });
+    if (history.length > 13) history.splice(1, history.length - 13);
+    addMsg("user", text);
+    const bot = addMsg("bot", "...");
+    let full = "";
+    const stream = await engine.chat.completions.create({
+      messages: history,
+      stream: true,
+      temperature: 0.3,
+      top_p: 0.9,
+      max_tokens: 150,
+      frequency_penalty: 0.5,
+      presence_penalty: 0.2
+    });
+    for await (const c of stream) {
+      full += c.choices[0]?.delta?.content || "";
+      bot.textContent = full;
+      scroll();
+    }
+    history.push({ role: "assistant", content: full });
+    return full;
+  }
+
+  async function sendText(text) {
+    if (!text || busy || !engine) return;
+    busy = true;
+    enableChat(false);
+    try { await ask(text); }
+    catch (err) { addMsg("bot", "حدث خطأ: " + (err.message || err)); }
+    busy = false;
+    enableChat(true);
+    $("input").focus();
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("input").value.trim();
+    $("input").value = "";
+    if (pendingFile) {
+      clearPending();
+      addMsg("bot", "عذراً، النموذج الحالي نصي ولا يستطيع رؤية الصور. يمكنني تحسين جودة الصورة بزر تحسين الجودة، أما الإجابة عن أسئلة الصورة فتحتاج نموذجاً خاصاً بالرؤية.");
+    }
+    sendText(text);
+  });
+
+  // ===== الصور =====
+  let pendingFile = null;
+  function clearPending() {
+    pendingFile = null;
+    $("preview").style.display = "none";
+  }
+  $("attach").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    pendingFile = f;
+    $("previewImg").src = URL.createObjectURL(f);
+    $("previewText").textContent = "صورة جاهزة، اختر ما تريد:";
+    $("preview").style.display = "flex";
+    $("file").value = "";
+  });
+  $("cancelImg").addEventListener("click", clearPending);
+
+  function sharpen(imageData) {
+    const { width: w, height: h, data } = imageData;
+    const out = new ImageData(new Uint8ClampedArray(data), w, h);
+    const o = out.data;
+    const k = 0.5;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        for (let ch = 0; ch < 3; ch++) {
+          const i = (y * w + x) * 4 + ch;
+          const blur = (data[i - 4] + data[i + 4] + data[i - w * 4] + data[i + w * 4]) / 4;
+          o[i] = Math.max(0, Math.min(255, data[i] + k * (data[i] - blur)));
+        }
+      }
+    }
+    return out;
+  }
+
+  function enhanceImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(2, 3000 / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.filter = "contrast(1.08) saturate(1.1) brightness(1.02)";
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.filter = "none";
+        ctx.putImageData(sharpen(ctx.getImageData(0, 0, w, h)), 0, 0);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => b ? resolve(b) : reject(new Error("فشل التحويل")), "image/jpeg", 0.95);
+      };
+      img.onerror = () => reject(new Error("تعذر فتح الصورة"));
+      img.src = url;
+    });
+  }
+
+  $("enhanceBtn").addEventListener("click", async () => {
+    if (!pendingFile) return;
+    const file = pendingFile;
+    clearPending();
+    const bot = addMsg("bot", "جاري تحسين الصورة...");
+    try {
+      const blob = await enhanceImage(file);
+      const url = URL.createObjectURL(blob);
+      bot.textContent = "";
+      const im = document.createElement("img");
+      im.src = url;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "محسنة.jpg";
+      a.textContent = "اضغط مطولاً على الصورة لحفظها في الصور";
+      bot.append(im, a);
+      scroll();
+    } catch (e) {
+      bot.textContent = "تعذر تحسين الصورة: " + e.message;
+    }
+  });
+
+  // ===== الميكروفون في الدردشة =====
+  $("mic").addEventListener("click", async () => {
+    if (!engine || busy) return;
+    if (recording) { if (recog) recog.stop(); return; }
+    recording = true;
+    $("mic").classList.add("rec");
+    const said = await listenOnce();
+    recording = false;
+    $("mic").classList.remove("rec");
+    if (said) sendText(said);
+  });
+
+  // ===== المكالمة الصوتية =====
+  function setCallState(text, mode) {
+    $("callState").textContent = text;
+    $("orb").className = "orb " + (mode || "");
+  }
+
+  async function callLoop() {
+    while (callActive) {
+      setCallState("🎙️ أستمع إليك...", "listen");
+      const said = await listenOnce();
+      if (!callActive) break;
+      if (!said) { await sleep(400); continue; }
+      busy = true;
+      setCallState("💭 يفكر...", "think");
+      try {
+        const reply = await ask(said);
+        if (!callActive) break;
+        setCallState("🔊 يتحدث...", "talk");
+        await speak(reply);
+      } catch (e) {
+        setCallState("حدث خطأ، أعد المحاولة", "");
+        await sleep(2000);
+      }
+      busy = false;
+    }
+    busy = false;
+    setCallState("", "");
+  }
+
+  $("callBtn").addEventListener("click", () => {
+    if (!engine) return;
+    if (!SPEECH_OK) { alert("الصوت غير مدعوم في هذا المتصفح."); return; }
+    callActive = true;
+    $("call").classList.add("show");
+    callLoop();
+  });
+
+  $("endCall").addEventListener("click", () => {
+    callActive = false;
+    if (recog) { try { recog.abort(); } catch (e) {} }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    $("call").classList.remove("show");
+  });
+</script>
+</body>
+</html>
